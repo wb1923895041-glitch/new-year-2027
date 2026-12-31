@@ -6,7 +6,8 @@
   const NY=+new Date(2027,0,1),CNY=+new Date(2027,1,6),DAY=864e5,R=(a,b)=>a+Math.random()*(b-a);
   const load=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s});
   const I={};await Promise.all(Object.keys(A).map(async k=>I[k]=await load(A[k])));
-  try{await Promise.race([document.fonts.load('40px "Ma Shan"','福'),new Promise(r=>setTimeout(r,4000))])}catch{}
+  // 毛笔字体较大，后台加载，不挡画面；只有孔明灯上的字要等它
+  const font=s=>Promise.race([document.fonts.load('40px "Ma Shan"','福').catch(()=>{}),new Promise(r=>setTimeout(r,s*1000))]);
   try{GFX.init(cv,{city:I.city,mask:I.mask,y2027:I.y2027,greet:I.greet,digits:I.digits,cracker:I.cracker})}
   catch(e){console.error(e);const d=document.createElement('p');d.id='fail';d.textContent='当前浏览器没有开启硬件加速，画面无法显示。请用新版 Chrome 或 Edge 打开，并在设置里开启“图形加速”。';body.append(d);return}
 
@@ -44,7 +45,7 @@
   }
   // 孔明灯贴图：把心愿写在纸面上
   function lampTex(text){const c=document.createElement('canvas');c.height=512;c.width=512*M.lamp|0;const g=c.getContext('2d'),w=c.width;g.drawImage(I.lamp,0,0,w,512);const s=[...text];if(s.length){const col=s.length>5?2:1,per=Math.ceil(s.length/col),f=Math.min(320/per,w*(col>1?.27:.36));g.globalCompositeOperation='multiply';g.fillStyle='#4a1206';g.font=f+'px "Ma Shan"';g.textAlign='center';g.textBaseline='middle';s.forEach((x,i)=>g.fillText(x,w*(col>1?(i<per?.64:.36):.5),225+((i%per)-(per-1)/2)*f*1.02))}return GFX.tex(c)}
-  [['平安',.13,.3,.5],['喜乐',.88,.2,.42],['顺遂',.27,.47,.34],['团圆',.74,.43,.38],['',.06,.5,.26],['',.95,.46,.24]].forEach(([w,x,y,s])=>FX.wish(lampTex(w),M.lamp,{x:W*x,y:H*y,s,amb:1}));
+  font(40).then(()=>[['平安',.13,.3,.5],['喜乐',.88,.2,.42],['顺遂',.27,.47,.34],['团圆',.74,.43,.38],['',.06,.5,.26],['',.95,.46,.24]].forEach(([w,x,y,s])=>FX.wish(lampTex(w),M.lamp,{x:W*x,y:H*y,s,amb:1})));
 
   if(now()>=NY){set('party');partyAt=now()-6e4;t0=60;$('#bJump').textContent='重放跨年'}else set('count');
   function digit(out,d,x,y,h,o={}){out.push({img:'digits',x,y,w:h*360/440,h,uv:[d*.1+.002,0,.096,1],gain:1.8,...o})}
@@ -84,7 +85,7 @@
   const dl=$('#dLantern'),wi=$('#wish');
   $('#ideas').append(...['阖家平安','学业有成','万事胜意','早日上岸','所念皆所愿'].map(w=>{const b=document.createElement('button');b.type='button';b.textContent=w;b.onclick=()=>{wi.value=w;wi.focus()};return b}));
   $('#bLantern').onclick=()=>{wi.value='';dl.showModal()};
-  dl.querySelector('form').onsubmit=()=>{FX.wish(lampTex(wi.value.trim()||'新年快乐'),M.lamp,{x:W*(Math.random()<.5?R(.24,.34):R(.66,.76)),s:1.35});Sound.chime()};
+  dl.querySelector('form').onsubmit=async()=>{await font(3);FX.wish(lampTex(wi.value.trim()||'新年快乐'),M.lamp,{x:W*(Math.random()<.5?R(.24,.34):R(.66,.76)),s:1.35});Sound.chime()};
 
   const LUCK=[['福气满门','愿你推开的每扇门后，\n都有灯火和笑脸。'],['前程似锦','愿你走过的路都算数，\n想去的地方都到达。'],['学业有成','愿你下笔有神，\n考的都会，蒙的都对。'],['财源广进','愿你钱包鼓起来，\n烦恼瘦下去。'],['平安喜乐','愿你三餐有味，四季有歌，\n所爱皆安。'],['心想事成','愿你惦记的人也惦记你，\n盼望的事正在路上。'],['喜事连连','愿你这一年喜事太多，\n根本来不及发朋友圈。'],['万象更新','愿旧年的遗憾到此为止，\n新年的惊喜由此开场。']];
   const dp=$('#dPacket'),card=$('#card');let li=-1;$('#envelope').style.backgroundImage=`url(${A.envelope})`;

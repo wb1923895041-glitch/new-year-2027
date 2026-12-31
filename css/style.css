@@ -43,3 +43,4 @@ input::placeholder{color:#a39a86}
 @media(max-width:700px){#dock{gap:0}#dock button{padding:14px 9px;font-size:15px;letter-spacing:0}#dock button::after{left:9px;right:9px}#label{letter-spacing:.2em;text-indent:.2em}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
 footer{transition:opacity .3s}body:has(dialog[open]) footer{opacity:0}
+body:not(.ready):not(:has(#fail))::before{content:"正在点亮灯火…";position:fixed;inset:0;display:grid;place-items:center;font-size:18px;letter-spacing:.2em;color:var(--gold)}body:not(.ready) footer{opacity:0}
