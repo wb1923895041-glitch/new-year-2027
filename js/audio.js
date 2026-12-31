@@ -1,22 +1,25 @@
 // 全部声音由 WebAudio 现场合成，不依赖音频文件
 const Sound=(()=>{
-  let ac,master,noise,on=false,tune;
+  let ac,master,wet,noise,on=false,tune;
   function init(){
     if(ac)return;
     ac=new (window.AudioContext||window.webkitAudioContext)();
     const comp=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.7;
     master.connect(comp);comp.connect(ac.destination);
+    // 雪夜城墙的回响：合成冲激响应
+    const ir=ac.createBuffer(2,ac.sampleRate*2.8,ac.sampleRate);for(let c=0;c<2;c++){const b=ir.getChannelData(c);let lp=0;for(let i=0;i<b.length;i++){const t=i/b.length;lp+=(Math.random()*2-1-lp)*(.5-.42*t);b[i]=lp*Math.pow(1-t,3.2)*(i<ac.sampleRate*.03?.25:1)}for(const[e,a]of[[.11,.7],[.19,.5],[.31,.36],[.47,.24]])b[(e+c*.013)*ac.sampleRate|0]+=a*3}
+    const cv=ac.createConvolver();cv.buffer=ir;wet=ac.createGain();wet.gain.value=.34;wet.connect(cv);cv.connect(comp);
     noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
     const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   }
   const ok=()=>on&&ac&&ac.state==='running';
-  function env(t,peak,dur,atk=.002){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+atk);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(master);return g}
+  function env(t,peak,dur,atk=.002){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+atk);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(master);g.connect(wet);return g}
   function hiss(t,peak,dur,type,f0,f1,q=.7){const s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1||f0,t+dur);s.connect(f);f.connect(env(t,peak,dur));s.start(t,Math.random());s.stop(t+dur)}
   function tone(t,peak,dur,f0,f1,type='sine'){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1||f0,t+dur);o.connect(env(t,peak,dur));o.start(t);o.stop(t+dur)}
   const api={
     get on(){return on},
     async set(v){init();on=v;if(v){await ac.resume();if(!tune)tune=setInterval(play,250)}else{clearInterval(tune);tune=0;ac.suspend()}},
-    boom(p=1){if(!ok())return;const t=ac.currentTime;tone(t,.5*p,.7,110,32);hiss(t,.45*p,.9,'lowpass',900,90);for(let i=0;i<8;i++)hiss(t+.25+Math.random()*.7,.05*p,.04,'highpass',3500)},
+    boom(p=1){if(!ok())return;const t=ac.currentTime+.16;tone(t,.62*p,.95,96,27);tone(t,.3*p,.25,190,60);hiss(t,.45*p,.9,'lowpass',900,90);for(let i=0;i<8;i++)hiss(t+.25+Math.random()*.7,.05*p,.04,'highpass',3500)},
     rise(){if(!ok())return;tone(ac.currentTime,.035,.65,600,1900)},
     pop(){if(!ok())return;const t=ac.currentTime;hiss(t,.5,.07,'bandpass',1400+Math.random()*1600,500);tone(t,.25,.06,240,70)},
     iron(){if(!ok())return;const t=ac.currentTime;tone(t,.12,.5,1650,1600,'triangle');tone(t,.07,.4,2710);hiss(t+.05,.16,1.5,'highpass',2500,6000)},

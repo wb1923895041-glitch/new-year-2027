@@ -9,7 +9,9 @@
 ## 怎么玩
 
 - 点夜空放烟花，按住再松手会更大
-- 点鞭炮、放写着心愿的孔明灯、拆红包并把祝福存成贺卡
+- 点鞭炮、放写着心愿的孔明灯
+- 看无人机灯光秀：上千个光点拼出金羊和“福”
+- 拆红包，写上朋友的称呼和自己的名字，存成贺卡图片，或复制链接发过去，对方打开就能收到这个红包
 - “重放跨年”随时重看零点高潮
 - 元旦后自动倒数羊年春节（2027 年 2 月 6 日）
 
@@ -29,11 +31,12 @@
 |---|---|
 | `js/gfx.js` | WebGL2 HDR 渲染：长曝光拖尾、辉光、水面倒影、飘雪 |
 | `js/fx.js` | 烟花、铁花、鞭炮、孔明灯的粒子模拟 |
+| `js/drones.js` | 无人机灯光秀的队形与编排 |
 | `js/audio.js` | 用 WebAudio 实时合成的锣鼓、烟花声和配乐 |
 | `js/main.js` | 倒计时、零点编排与交互 |
-| `js/art.js` | 内嵌的图片素材，由 `tools/build-art.mjs` 生成 |
+| `js/art.js`、`js/art-late.js` | 内嵌的图片素材，由 `tools/build-art.mjs` 生成 |
 
 ## 素材说明
 
 - 古城、金字、孔明灯、鞭炮和红包的图片由 Google Flow 生成，是 AI 图片，不是真实地点的照片。
-- 孔明灯上的字使用[马善政毛笔楷书](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，按 [SIL OFL 1.1](assets/fonts/OFL.txt) 许可分发。
+- 孔明灯上的字使用[马善政毛笔楷书](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，按 [SIL OFL 1.1](assets/fonts/OFL.txt) 许可分发，已转为 WOFF2 格式。
