@@ -12,7 +12,7 @@
   try{GFX.init(cv,{city:I.city,mask:I.mask,y2027:I.y2027,greet:I.greet,digits:I.digits})}
   catch(e){console.error(e);const d=document.createElement('p');d.id='fail';d.textContent='当前浏览器没有开启硬件加速，画面无法显示。请用新版 Chrome 或 Edge 打开，并在设置里开启“图形加速”。';body.append(d);return}
 
-  let late=false,lit=0,tl=0,arriveT=0,sho=0,nextShow=0,W,H,wl,port,view=[1,1,0,0],L={},qual=0,cap=2.4e6,phase='count',finalAt=0,lastN=0,num=0,numT=9,preview=false,partyAt=0,t0=0,m=0,mt=0,slow=0;
+  let late=false,film=false,lit=0,tl=0,arriveT=0,sho=0,nextShow=0,W,H,wl,port,view=[1,1,0,0],L={},qual=0,cap=2.4e6,phase='count',finalAt=0,lastN=0,num=0,numT=9,preview=false,partyAt=0,t0=0,m=0,mt=0,slow=0;
   function size(){W=innerWidth;H=innerHeight;port=W/H<.85;wl=port?.78:.8;const ih=port?H*.8:Math.max(H,W*9/16),iw=ih*16/9;view=[W/iw,H/ih,0,0];
     qual=Math.min(devicePixelRatio||1,Math.sqrt(cap/(W*H)));GFX.resize(W,H,qual);FX.resize(W,H,H*wl);
     const yh=Math.min(H*.25,W*.86/M.y2027),gh=Math.min(H*.088,W*.6/M.greet);
@@ -118,6 +118,10 @@
   $('#envelope').onclick=()=>{dp.classList.add('open');Sound.chime();$('#link').focus({preventScroll:true,focusVisible:false})};
   $('#save').onclick=()=>card.toBlob(o=>{const a=document.createElement('a');a.href=URL.createObjectURL(o);a.download=`2027新年贺卡-${LUCK[li][0]}.jpg`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},'image/jpeg',.94);
   // 首屏之后再取鞭炮和红包的图
-  const sc=document.createElement('script');sc.src='js/art-late.js';sc.onload=async()=>{GFX.put('cracker',await load(ART_LATE.cracker));$('#envelope').style.backgroundImage=`url(${ART_LATE.envelope})`;late=true};document.body.append(sc);
-  window.__ny={FX,get late(){return late},get phase(){return phase},get dq(){return qual.toFixed(2)}};
+  const sc=document.createElement('script');sc.src='js/art-late.js';sc.onload=async()=>{GFX.put('cracker',await load(ART_LATE.cracker));$('#envelope').style.backgroundImage=`url(${ART_LATE.envelope})`;late=true;
+    // 实拍烟花最后加载；手机用半尺寸图集省显存
+    const fs=document.createElement('script');fs.src='js/film.js?v=film1';fs.onload=async()=>{for(const k in FILM){const z=Math.min(W*H<5e5?2048:4096,GFX.maxTex),n=32,q=z/n,s=atob(FILM[k].src.split(',')[1]),u=new Uint8Array(s.length),b=await createImageBitmap((()=>{for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Blob([u],{type:'image/webp'})})(),{resizeWidth:z,resizeHeight:z,resizeQuality:'high'});GFX.sheet(k,z);
+      // 分条送进显卡，每帧一条，开场动画不掉帧
+      for(let i=0;i<n;i++){const c=await createImageBitmap(b,0,i*q,z,q);await new Promise(requestAnimationFrame);GFX.strip(k,i*q,c);c.close()}b.close();FX.film(k,FILM[k]);FILM[k].src=''}film=true};document.body.append(fs)};document.body.append(sc);
+  window.__ny={FX,get late(){return late},get film(){return film},get phase(){return phase},get dq(){return qual.toFixed(2)}};
 })();

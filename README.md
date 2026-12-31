@@ -30,11 +30,12 @@
 | 文件 | 作用 |
 |---|---|
 | `js/gfx.js` | WebGL2 HDR 渲染：长曝光拖尾、辉光、水面倒影、飘雪 |
-| `js/fx.js` | 烟花、铁花、鞭炮、孔明灯的粒子模拟 |
+| `js/fx.js` | 烟花播放调度，以及铁花、鞭炮、孔明灯的粒子模拟 |
 | `js/drones.js` | 无人机灯光秀的队形与编排 |
 | `js/audio.js` | 用 WebAudio 实时合成的锣鼓、烟花声和配乐 |
 | `js/main.js` | 倒计时、零点编排与交互 |
 | `js/art.js`、`js/art-late.js` | 内嵌的图片素材，由 `tools/build-art.mjs` 生成 |
+| `js/film.js` | 实拍质感的烟花逐帧图集（首屏后加载），由 `tools/build-film.mjs` 把 Google Flow 生成的视频拆帧得到 |
 
 ## 素材说明
 

@@ -27,7 +27,14 @@ const GFX=(()=>{
     vec3 g=L*gain*(1.+sw*3.2)+L*vec3(9,4.2,1.3)*hot*2.4+vec3(1.,.42,.1)*hot*a*.5;o=vec4(g*a,a)*on*alpha;}
    else if(mode<1.5){float a=smoothstep(.03,.16,m);o=vec4(L*gain*a,a)*alpha;}
    else{float a=smoothstep(.07,.2,m);float e=cut-q.y+(noise(q*vec2(14,60))-.5)*.03;a*=smoothstep(0.,.006,e);vec3 g=L*gain+L*vec3(6,2.5,.6)*exp(-max(e,0.)*40.)*step(cut,.995);o=vec4(g*a,a)*alpha;}}`;
-  const COMP=HEAD+`uniform sampler2D city,mask,trail,over;uniform vec4 view;uniform float wl,asp,time;uniform vec4 txt,cam,lp[8],smk[8];uniform float lit;uniform vec3 lc[8];
+  // 实拍烟花：相邻两帧按炸开半径对齐后再混合，24 帧素材也能顺滑播放
+  const FILMF=HEAD.replace('in vec2 v;','in vec2 v,q;')+`uniform sampler2D t;uniform vec4 cell,look;uniform vec2 sc;uniform vec3 tint;uniform float mixf,own;
+  vec3 at(vec2 p,vec2 c){float e=smoothstep(.89,.70,length(p));vec2 u=(c+clamp(p*.5+.5,.004,.996))/8.;return texture(t,u).rgb*e;}
+  void main(){vec2 p=(q*2.-1.)*vec2(look.w,1.);vec3 c=mix(at(p*sc.x,cell.xy),at(p*sc.y,cell.zw),mixf);
+   float tw=mix(1.,.35+1.3*hash(floor(q*150.)+floor(look.z)),look.y);c=max(c-look.y*.22,0.)*tw;c*=smoothstep(.06,.42,max(c.r,max(c.g,c.b)));vec3 L=pow(c,vec3(2.2));
+   float hi=max(L.r,max(L.g,L.b)),lo=min(L.r,min(L.g,L.b));L=own<.5?vec3(lo)+tint*(hi-lo):L*tint;
+   o=vec4(L*look.x*(1.+hi*hi),0);}`;
+  const COMP=HEAD+`uniform sampler2D city,mask,trail,stars,over;uniform vec4 view;uniform float wl,asp,time;uniform vec4 txt,cam,lp[8],smk[8];uniform float lit;uniform vec3 lc[8];
   vec2 cuv(vec2 p){return vec2(.5+(p.x-.5)*view.x+view.z,.748+(p.y-wl)*view.y);}
   vec3 cityAt(vec2 u){vec3 c=texture(city,vec2(u.x,clamp(u.y,.004,.996))).rgb;c=pow(c,vec3(2.2));float g=dot(c,vec3(.3,.6,.1));return max(mix(vec3(g),c,1.12),0.)*1.35;}
   void main(){vec2 p=vec2(.5,.62)+(v-vec2(.5,.62))/cam.z+cam.xy;bool wat=p.y>wl;vec2 u=cuv(p);float dep=wat?(p.y-wl)/(1.-wl):0.;
@@ -39,9 +46,9 @@ const GFX=(()=>{
    for(int i=0;i<8;i++){vec2 d=(p-lp[i].xy)*vec2(asp,1);float I=lp[i].z,dd=dot(d,d);glow+=lc[i]*I*exp(-dd*lp[i].w)*(.25+cl*1.3);amb+=lc[i]*I/(1.+dd*5.);}
    if(!wat){glow=glow/(1.+dot(glow,vec3(.5)));amb=amb/(1.+dot(amb,vec3(.4)));c+=glow*.085*mix(.1,1.,sky);c*=1.+amb*mix(1.3,.3,sky);
     float mist=fbm(vec2(p.x*asp*3.-time*.03,p.y*7.+time*.02))*smoothstep(.4,.62,p.y)*smoothstep(wl,.66,p.y);c+=vec3(.16,.055,.022)*mist*.32*onL;
-    vec2 td=(p-vec2(.5,txt.y))/txt.zw;td*=td;float sm=0.;for(int i=0;i<8;i++){if(smk[i].w<=0.)continue;vec2 d=(p-smk[i].xy)*vec2(asp,1.2);sm+=smk[i].w*exp(-dot(d,d)/(smk[i].z*smk[i].z));}if(sm>.002){float f=fbm(p*vec2(asp,1.)*7.+vec2(-time*.05,time*.03))*1.5-.32;sm=clamp(sm*max(f,0.),0.,.85)*sky;c=mix(c,vec3(.030,.027,.031)+glow*.30+vec3(.05,.018,.006)*smoothstep(.1,.6,p.y),sm);}vec3 tr=texture(trail,fb(p)).rgb*(1.-txt.x*.72*exp(-dot(td*td,vec2(1.2))));c+=tr*sky;vec4 ov=texture(over,fb(p));c=c*(1.-ov.a)+ov.rgb+tr*ov.a*.12;
-   }else{vec3 R=vec3(0);float W=0.;for(int i=0;i<10;i++){float f=(float(i)-4.5)/10.;float y=wl-(p.y-wl)*3.6+f*(.05+dep*.16)+r1*.05;vec2 s=vec2(p.x+(r1*.03+r2*.02)*(.25+dep)+f*r2*.02,y);if(s.y<0.||s.y>wl)continue;vec4 ov=texture(over,fb(s));vec3 a=texture(trail,fb(s)).rgb*texture(mask,cuv(s)).r*(1.-ov.a)+ov.rgb;float k=1.-abs(f)*1.2;R+=min(a,vec3(5))*k;W+=k;}
-    R/=max(W,1.);float gl=.55+1.5*smoothstep(-.1,.42,r1+r2*.7);c=c*(1.+amb*.9)+R*.42*gl+amb*vec3(.012,.012,.016)*gl;vec4 ov=texture(over,fb(p));c=c*(1.-ov.a)+ov.rgb+texture(trail,fb(p)).rgb*.6;c*=mix(1.,.34,smoothstep(wl+.03,1.,p.y));}
+    vec2 td=(p-vec2(.5,txt.y))/txt.zw;td*=td;float sm=0.;for(int i=0;i<8;i++){if(smk[i].w<=0.)continue;vec2 d=(p-smk[i].xy)*vec2(asp,1.2);sm+=smk[i].w*exp(-dot(d,d)/(smk[i].z*smk[i].z));}if(sm>.002){float f=fbm(p*vec2(asp,1.)*7.+vec2(-time*.05,time*.03))*1.5-.32;sm=clamp(sm*max(f,0.),0.,.85)*sky;c=mix(c,vec3(.030,.027,.031)+glow*.30+vec3(.05,.018,.006)*smoothstep(.1,.6,p.y),sm);}vec3 tr=(texture(trail,fb(p)).rgb+texture(stars,fb(p)).rgb)*(1.-txt.x*.72*exp(-dot(td*td,vec2(1.2))));c+=tr*sky;vec4 ov=texture(over,fb(p));c=c*(1.-ov.a)+ov.rgb+tr*ov.a*.12;
+   }else{vec3 R=vec3(0);float W=0.;for(int i=0;i<10;i++){float f=(float(i)-4.5)/10.;float y=wl-(p.y-wl)*3.6+f*(.05+dep*.16)+r1*.05;vec2 s=vec2(p.x+(r1*.03+r2*.02)*(.25+dep)+f*r2*.02,y);if(s.y<0.||s.y>wl)continue;vec4 ov=texture(over,fb(s));vec3 a=(texture(trail,fb(s)).rgb+texture(stars,fb(s)).rgb)*texture(mask,cuv(s)).r*(1.-ov.a)+ov.rgb;float k=1.-abs(f)*1.2;R+=min(a,vec3(5))*k;W+=k;}
+    R/=max(W,1.);float gl=.55+1.5*smoothstep(-.1,.42,r1+r2*.7);c=c*(1.+amb*.9)+R*.42*gl+amb*vec3(.012,.012,.016)*gl;vec4 ov=texture(over,fb(p));c=c*(1.-ov.a)+ov.rgb+(texture(trail,fb(p)).rgb+texture(stars,fb(p)).rgb)*.6;c*=mix(1.,.34,smoothstep(wl+.03,1.,p.y));}
    o=vec4(min(c,vec3(60)),1);}`;
   const DOWN=HEAD+`uniform sampler2D t;uniform vec2 px;void main(){vec2 u=fb(v);vec3 s=vec3(0);s+=texture(t,u).rgb*.25;for(int x=-1;x<2;x+=2)for(int y=-1;y<2;y+=2){s+=texture(t,u+px*vec2(x,y)).rgb*.125;s+=texture(t,u+px*2.*vec2(x,y)*vec2(1,.0)).rgb*.03125;s+=texture(t,u+px*2.*vec2(x,y)*vec2(0,1)).rgb*.03125;}o=vec4(s,1);}`;
   const UP=HEAD+`uniform sampler2D t;uniform vec2 px;uniform float k;void main(){vec2 u=fb(v);vec3 s=texture(t,u).rgb*4.;for(int i=0;i<4;i++){vec2 d=i<2?vec2(i*2-1,0):vec2(0,i*2-5);s+=texture(t,u+px*d).rgb*2.;vec2 e=vec2((i&1)*2-1,(i>>1)*2-1);s+=texture(t,u+px*e).rgb;}o=vec4(s/16.*k,1);}`;
@@ -59,22 +66,26 @@ const GFX=(()=>{
   const to=f=>{gl.bindFramebuffer(gl.FRAMEBUFFER,f?f.f:null);gl.viewport(0,0,f?f.w:w,f?f.h:h)};
   const quad=()=>{gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,3)};
   function init(canvas,imgs){cv=canvas;gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!gl||!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))throw Error('no-webgl2');
-    P={seg:prog(SEGV,SEGF),fade:prog(V,FADE),spr:prog(SPRV,SPRF),comp:prog(V,COMP),down:prog(V,DOWN),up:prog(V,UP),fin:prog(V,FIN)};
+    P={seg:prog(SEGV,SEGF),fade:prog(V,FADE),film:prog(SPRV,FILMF),spr:prog(SPRV,SPRF),comp:prog(V,COMP),down:prog(V,DOWN),up:prog(V,UP),fin:prog(V,FIN)};
     vao=gl.createVertexArray();seg=gl.createVertexArray();gl.bindVertexArray(seg);segBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,segBuf);gl.bufferData(gl.ARRAY_BUFFER,SEGMAX*32,gl.DYNAMIC_DRAW);for(const i of[0,1]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null);
     for(const k in imgs)T[k]=tex(imgs[k],true)}
-  function resize(a,b,quality){W=a;H=b;q=quality;w=Math.round(W*q);h=Math.round(H*q);cv.width=w;cv.height=h;for(const k in F)Array.isArray(F[k])?F[k].forEach(free):free(F[k]);F={a:fbo(w,h),b:fbo(w,h),over:fbo(w,h),scene:fbo(w,h),m:[]};let x=w,y=h;for(let i=0;i<7&&x>8&&y>8;i++){x>>=1;y>>=1;F.m.push(fbo(x,y))}}
+  function resize(a,b,quality){W=a;H=b;q=quality;w=Math.round(W*q);h=Math.round(H*q);cv.width=w;cv.height=h;for(const k in F)Array.isArray(F[k])?F[k].forEach(free):free(F[k]);F={a:fbo(w,h),b:fbo(w,h),sa:fbo(w,h),sb:fbo(w,h),film:fbo(w,h),over:fbo(w,h),scene:fbo(w,h),m:[]};let x=w,y=h;for(let i=0;i<7&&x>8&&y>8;i++){x>>=1;y>>=1;F.m.push(fbo(x,y))}}
   function segs(data,n,solid){if(!n)return;n=Math.min(n,SEGMAX);gl.bindBuffer(gl.ARRAY_BUFFER,segBuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n*8);use(P.seg,{res:[W,H],solid:solid?1:0});gl.bindVertexArray(seg);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
   function frame(s){
     gl.disable(gl.BLEND);[F.a,F.b]=[F.b,F.a];to(F.a);const d=s.dt;use(P.fade,{t:F.b.t,k:[Math.exp(-d*3.1),Math.exp(-d*4),Math.exp(-d*5.2)]});quad();
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);segs(s.seg,s.segN);
+    // 礼花单独一层，余晖更短，火星才显得是点而不是线
+    gl.disable(gl.BLEND);[F.sa,F.sb]=[F.sb,F.sa];to(F.sa);use(P.fade,{t:F.sb.t,k:[Math.exp(-d*7.5),Math.exp(-d*9),Math.exp(-d*11)]});quad();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);segs(s.star,s.starN);
+    to(F.film);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.BLEND);use(P.fade,{t:F.sa.t,k:[1,1,1]});quad();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    for(const x of s.shots){if(!T[x.t])continue;use(P.film,{t:T[x.t],res:[W,H],r:[x.x,x.y,x.d,x.d],uvr:[0,0,1,1],rot:x.rot,cell:x.cell,sc:x.sc,mixf:x.f,tint:x.tint,own:x.own,look:x.look});gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
     to(F.over);gl.clear(gl.COLOR_BUFFER_BIT);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     for(const x of s.sprites){use(P.spr,{t:x.tex||T[x.img],res:[W,H],r:[x.x,x.y,x.w,x.h],uvr:x.uv||[0,0,1,1],rot:x.rot||0,mode:x.mode||0,reveal:x.reveal??1,alpha:x.alpha??1,gain:x.gain??1.5,time:s.t,cut:x.cut??1,seed:x.seed||0});gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
     segs(s.paper,s.paperN,true);gl.disable(gl.BLEND);
     to(F.scene);const lp=new Float32Array(32),lc=new Float32Array(24);s.lights.slice(0,8).forEach((l,i)=>{lp.set([l.x/W,l.y/H,l.i,l.k],i*4);lc.set(l.c,i*3)});
-    use(P.comp,{city:T.city,mask:T.mask,trail:F.a.t,over:F.over.t,view:s.view,txt:s.txt,wl:s.wl,asp:W/H,time:s.t,lp,lc,smk:s.smoke,cam:s.cam,lit:s.lit});quad();
+    use(P.comp,{city:T.city,mask:T.mask,trail:F.a.t,stars:F.film.t,over:F.over.t,view:s.view,txt:s.txt,wl:s.wl,asp:W/H,time:s.t,lp,lc,smk:s.smoke,cam:s.cam,lit:s.lit});quad();
     let src=F.scene;for(const m of F.m){to(m);use(P.down,{t:src.t,px:[1/src.w,1/src.h]});quad();src=m}
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);for(let i=F.m.length-1;i>0;i--){to(F.m[i-1]);use(P.up,{t:F.m[i].t,px:[1/F.m[i].w,1/F.m[i].h],k:.82});quad()}gl.disable(gl.BLEND);
     to(null);const B=F.m[0];use(P.fin,{s:F.scene.t,b:B.t,asp:W/H,time:s.t,flash:s.flash,fcol:[1,.72,.42],wl:s.wl});quad();
   }
-  return{init,resize,frame,tex,put:(k,i)=>{T[k]=tex(i)},del:t=>gl.deleteTexture(t)};
+  return{init,resize,frame,tex,put:(k,i)=>{T[k]=tex(i)},sheet(k,z){const t=T[k]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGB565,z,z);for(const a of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,gl.LINEAR);for(const a of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,a,gl.CLAMP_TO_EDGE)},strip(k,y,i){gl.bindTexture(gl.TEXTURE_2D,T[k]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGB,gl.UNSIGNED_SHORT_5_6_5,i)},get maxTex(){return gl.getParameter(gl.MAX_TEXTURE_SIZE)},del:t=>gl.deleteTexture(t)};
 })();
