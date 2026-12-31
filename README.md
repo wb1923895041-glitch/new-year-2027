@@ -1,6 +1,6 @@
 # 火树银花 2027
 
-雪夜古城里的跨年网页：零点倒计时、打铁花凝成“2027”、一整场烟花。
+雪夜长安灯市里的跨年网页：灯火沿街亮起，火花在夜空写下“2027 新年快乐”，再放一整场烟花。
 
 **在线观看：https://wb1923895041-glitch.github.io/new-year-2027/**
 
@@ -29,8 +29,9 @@
 
 | 文件 | 作用 |
 |---|---|
-| `js/gfx.js` | WebGL2 HDR 渲染：长曝光拖尾、辉光、水面倒影、飘雪 |
+| `js/gfx.js` | WebGL2 HDR 渲染：长曝光拖尾、辉光、湿石板倒影、飘雪 |
 | `js/fx.js` | 烟花、铁花、鞭炮、孔明灯的粒子模拟 |
+| `js/spark.js` | 火花写成的数字和汉字 |
 | `js/drones.js` | 无人机灯光秀的队形与编排 |
 | `js/audio.js` | 用 WebAudio 实时合成的锣鼓、烟花声和配乐 |
 | `js/main.js` | 倒计时、零点编排与交互 |
@@ -38,5 +39,5 @@
 
 ## 素材说明
 
-- 古城、金字、孔明灯、鞭炮和红包的图片由 Google Flow 生成，是 AI 图片，不是真实地点的照片。
+- 灯市街景、金羊线稿、孔明灯、鞭炮和红包的图片由 Google Flow 生成，是 AI 图片，不是真实地点的照片。
 - 孔明灯上的字使用[马善政毛笔楷书](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，按 [SIL OFL 1.1](assets/fonts/OFL.txt) 许可分发，已转为 WOFF2 格式。
